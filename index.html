@@ -1,0 +1,622 @@
+﻿
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATS Resume Tailor</title>
+  <style>
+    :root {
+      --ink: #17151d;
+      --muted: #635d69;
+      --line: rgba(23, 21, 29, 0.12);
+      --surface: rgba(255, 252, 247, 0.88);
+      --surface-strong: rgba(255, 255, 255, 0.96);
+      --accent: #b84d2d;
+      --accent-strong: #8c3418;
+      --safe: #1f7557;
+      --safe-soft: rgba(31, 117, 87, 0.12);
+      --shadow: 0 28px 80px rgba(36, 26, 18, 0.14);
+      --radius-xl: 28px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(184, 77, 45, 0.16), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(31, 117, 87, 0.12), transparent 28%),
+        linear-gradient(135deg, #f5eee4 0%, #fbf8f3 48%, #eef4ef 100%);
+    }
+
+    .page { width: min(1180px, calc(100% - 28px)); margin: 18px auto 34px; }
+    .hero, .workspace, .preview-shell {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero {
+      padding: 30px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+      min-height: 360px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.7);
+      border: 1px solid rgba(23, 21, 29, 0.08);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(2.6rem, 7vw, 5.2rem);
+      line-height: 0.92;
+      letter-spacing: -0.04em;
+      max-width: 10ch;
+    }
+
+    .lede { margin: 0; max-width: 58ch; color: var(--muted); font-size: 1.02rem; line-height: 1.7; }
+    .hero-list { margin: 24px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .hero-list li { display: flex; gap: 10px; align-items: flex-start; }
+    .hero-list li::before {
+      content: ""; width: 10px; height: 10px; margin-top: 8px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--safe)); flex-shrink: 0;
+    }
+
+    .hero-card {
+      border-radius: 24px; padding: 24px; background: rgba(20, 18, 24, 0.94);
+      color: #f8f1ea; display: grid; gap: 16px; align-content: start;
+    }
+    .hero-card small { color: rgba(248, 241, 234, 0.66); letter-spacing: 0.08em; text-transform: uppercase; }
+    .hero-card p { margin: 0; color: rgba(248, 241, 234, 0.82); line-height: 1.65; }
+    .hero-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+    .hero-card li { padding-top: 12px; border-top: 1px solid rgba(248, 241, 234, 0.12); }
+    .hero-card strong { display: block; margin-bottom: 6px; color: white; }
+
+    .workspace, .preview-shell { margin-top: 22px; padding: 26px; }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 18px; }
+    .section-head h2 { margin: 0 0 6px; font-size: 1.8rem; }
+    .section-head p, .guardrail, .field small, .status, .panel-head p, .notes { color: var(--muted); line-height: 1.6; }
+    .guardrail {
+      padding: 12px 16px; border-radius: 16px; background: var(--safe-soft);
+      border: 1px solid rgba(31, 117, 87, 0.14); color: #12523b; max-width: 360px;
+    }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .field { display: grid; gap: 8px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-weight: 600; }
+
+    input, textarea {
+      width: 100%; border: 1px solid rgba(23, 21, 29, 0.12); border-radius: 16px;
+      background: var(--surface-strong); color: var(--ink); padding: 15px 16px; outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.6; }
+    input:focus, textarea:focus {
+      border-color: rgba(184, 77, 45, 0.4); box-shadow: 0 0 0 4px rgba(184, 77, 45, 0.12); transform: translateY(-1px);
+    }
+
+    .actions { margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      border: none; border-radius: 999px; padding: 14px 20px; font-weight: 700; cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-strong)); color: white; box-shadow: 0 14px 26px rgba(140, 52, 24, 0.24); }
+    .btn-secondary { background: rgba(255,255,255,0.72); color: var(--ink); border: 1px solid rgba(23, 21, 29, 0.1); }
+    .status { margin-top: 18px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.68); border: 1px solid rgba(23, 21, 29, 0.08); }
+
+    .preview-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 16px; }
+    .panel { border: 1px solid rgba(23, 21, 29, 0.08); border-radius: 22px; background: rgba(255,255,255,0.72); overflow: hidden; }
+    .panel-head { padding: 16px 18px 12px; border-bottom: 1px solid rgba(23, 21, 29, 0.08); background: rgba(247, 241, 234, 0.72); }
+    .panel-head h3 { margin: 0 0 4px; font-size: 1.05rem; }
+    .panel-body { padding: 18px; }
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { padding: 8px 11px; border-radius: 999px; background: rgba(184, 77, 45, 0.08); color: var(--accent-strong); border: 1px solid rgba(184, 77, 45, 0.1); font-size: 0.88rem; }
+    .warning-box, .resume-box, .cover-box { white-space: pre-wrap; line-height: 1.7; }
+    .placeholder { color: var(--muted); }
+    .warning-box { background: rgba(255, 238, 208, 0.72); color: #6f4b15; border-radius: 16px; padding: 14px; }
+    .resume-box, .cover-box { min-height: 280px; }
+
+    .ats-preview { margin-top: 24px; padding: 24px; border: 1px solid rgba(23, 21, 29, 0.08); border-radius: 20px; background: white; }
+    .ats-top { padding-bottom: 14px; border-bottom: 2px solid #111; }
+    .ats-name { font-size: 1.8rem; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
+    .ats-contact { margin-top: 8px; font-size: 0.95rem; color: #333; }
+    .ats-section { margin-top: 18px; }
+    .ats-section h3 { margin: 0 0 8px; font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #111; padding-bottom: 6px; }
+    .ats-section p, .ats-section li { color: #111; line-height: 1.55; }
+    .ats-section ul { margin: 8px 0 0 18px; padding: 0; }
+    .notes { margin-top: 14px; }
+
+    @media (max-width: 980px) { .hero, .grid, .preview-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .page { width: min(100%, calc(100% - 16px)); margin: 8px auto 24px; }
+      .hero, .workspace, .preview-shell { padding: 20px; }
+      .section-head, .actions { display: grid; grid-template-columns: 1fr; }
+      h1 { font-size: clamp(2.4rem, 15vw, 4.2rem); }
+    }
+    @media print {
+      body { background: white; }
+      .hero, .workspace, .preview-grid, .notes, .panel, .section-head { display: none !important; }
+      .page, .preview-shell { width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; background: white; }
+      .ats-preview { margin: 0; padding: 0; border: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">ATS-friendly application builder</span>
+        <h1>Tailor the resume. Keep the truth.</h1>
+        <p class="lede">Paste your resume and the job ad, then generate an ATS-friendly resume draft, a matching cover letter, and exportable PDF and Word versions. The tool only uses information found in your original resume.</p>
+        <ul class="hero-list">
+          <li>No fake companies, tools, years, or achievements.</li>
+          <li>Highlights keywords from the job ad that your resume already supports.</li>
+          <li>Creates a clean single-column ATS output for export.</li>
+        </ul>
+      </div>
+      <aside class="hero-card">
+        <small>What it does</small>
+        <p>This version is easier for applicant tracking systems to read: simple sections, plain headings, single-column structure, and a clean export layout.</p>
+        <ul>
+          <li><strong>ATS resume preview</strong>Clean headings and bullet points.</li>
+          <li><strong>PDF export</strong>Uses the print dialog with a save-to-PDF layout.</li>
+          <li><strong>Word export</strong>Downloads a Word-readable `.doc` file.</li>
+        </ul>
+      </aside>
+    </section>
+
+    <section class="workspace">
+      <div class="section-head">
+        <div>
+          <h2>Application inputs</h2>
+          <p>Add your real details, your resume, and the job ad.</p>
+        </div>
+        <div class="guardrail">Rule: generated output should improve wording and targeting, not invent experience.</div>
+      </div>
+
+      <div class="grid">
+        <div class="field"><label for="name-input">Full name</label><input id="name-input" type="text" placeholder="Example: Maria Lopez" /></div>
+        <div class="field"><label for="role-input">Target role</label><input id="role-input" type="text" placeholder="Example: Frontend Developer" /></div>
+        <div class="field"><label for="company-input">Company</label><input id="company-input" type="text" placeholder="Example: Atlassian" /></div>
+        <div class="field"><label for="contact-input">Contact line</label><input id="contact-input" type="text" placeholder="Email | Phone | City | LinkedIn" /></div>
+        <div class="field full"><label for="resume-input">Current resume</label><textarea id="resume-input" placeholder="Paste your current resume here. Include summary, experience, skills, education, and achievements."></textarea><small>The stronger your source resume is, the better this tool can tailor it safely.</small></div>
+        <div class="field full"><label for="job-input">Job advertisement</label><textarea id="job-input" placeholder="Paste the full job ad here, including responsibilities and requirements."></textarea><small>Paste the whole ad so the keyword matching is more accurate.</small></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="generate-btn" type="button">Generate ATS draft</button>
+        <button class="btn btn-secondary" id="pdf-btn" type="button">Download ATS PDF</button>
+        <button class="btn btn-secondary" id="word-btn" type="button">Download Word</button>
+        <button class="btn btn-secondary" id="demo-btn" type="button">Load example</button>
+        <button class="btn btn-secondary" id="clear-btn" type="button">Clear</button>
+      </div>
+
+      <div class="status" id="status-bar">Waiting for your resume and a job ad. Generate a draft to build the ATS-friendly preview and cover letter.</div>
+    </section>
+
+    <section class="preview-shell">
+      <div class="section-head">
+        <div>
+          <h2>Generated package</h2>
+          <p>Review every detail before sending any application.</p>
+        </div>
+      </div>
+
+      <div class="preview-grid">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h3>Matched keywords</h3><p>Words from the job ad that also appear in your resume.</p></div>
+            <div class="panel-body" id="keywords-output"><span class="placeholder">No analysis yet.</span></div>
+          </div>
+          <div class="panel" style="margin-top:16px;">
+            <div class="panel-head"><h3>Truth guard notes</h3><p>Requirements not clearly supported by the pasted resume.</p></div>
+            <div class="panel-body warning-box" id="warnings-output">Add both inputs to see unsupported requirements.</div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h3>Tailored resume draft</h3><p>Summary and bullet points based only on your pasted resume.</p></div>
+            <div class="panel-body resume-box" id="resume-output"><span class="placeholder">Your tailored resume draft will appear here.</span></div>
+          </div>
+          <div class="panel" style="margin-top:16px;">
+            <div class="panel-head"><h3>Cover letter draft</h3><p>A simple tailored draft using only supported experience.</p></div>
+            <div class="panel-body cover-box" id="cover-output"><span class="placeholder">Your cover letter draft will appear here.</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ats-preview" id="ats-preview">
+        <div class="ats-top">
+          <div class="ats-name" id="ats-name">Your Name</div>
+          <div class="ats-contact" id="ats-contact">Email | Phone | City | LinkedIn</div>
+        </div>
+        <div class="ats-section">
+          <h3>Professional Summary</h3>
+          <p id="ats-summary">Generate a draft to build the ATS-ready summary.</p>
+        </div>
+        <div class="ats-section">
+          <h3>Core Skills</h3>
+          <ul id="ats-skills"><li>Add your resume and generate a draft.</li></ul>
+        </div>
+        <div class="ats-section">
+          <h3>Relevant Experience Highlights</h3>
+          <ul id="ats-highlights"><li>Targeted bullet points will appear here.</li></ul>
+        </div>
+        <div class="ats-section">
+          <h3>Education</h3>
+          <p id="ats-education">Education details found in your resume will appear here.</p>
+        </div>
+      </div>
+      <p class="notes">The PDF button uses your browser's print dialog. Choose <strong>Save as PDF</strong> for the clean ATS version.</p>
+    </section>
+  </div>
+
+  <script>
+    const nameInput = document.getElementById("name-input");
+    const roleInput = document.getElementById("role-input");
+    const companyInput = document.getElementById("company-input");
+    const contactInput = document.getElementById("contact-input");
+    const resumeInput = document.getElementById("resume-input");
+    const jobInput = document.getElementById("job-input");
+    const generateButton = document.getElementById("generate-btn");
+    const pdfButton = document.getElementById("pdf-btn");
+    const wordButton = document.getElementById("word-btn");
+    const demoButton = document.getElementById("demo-btn");
+    const clearButton = document.getElementById("clear-btn");
+    const statusBar = document.getElementById("status-bar");
+    const keywordsOutput = document.getElementById("keywords-output");
+    const warningsOutput = document.getElementById("warnings-output");
+    const resumeOutput = document.getElementById("resume-output");
+    const coverOutput = document.getElementById("cover-output");
+    const atsName = document.getElementById("ats-name");
+    const atsContact = document.getElementById("ats-contact");
+    const atsSummary = document.getElementById("ats-summary");
+    const atsSkills = document.getElementById("ats-skills");
+    const atsHighlights = document.getElementById("ats-highlights");
+    const atsEducation = document.getElementById("ats-education");
+
+    const STOP_WORDS = new Set(["about","after","again","against","along","also","among","and","any","are","because","been","before","being","between","both","but","can","could","each","for","from","have","into","its","job","more","most","must","our","role","such","than","that","their","them","then","there","these","they","this","those","through","using","with","within","your","you","will","able","strong","team","work","working","years","year","plus","including","preferred","requirements","responsibilities","skills","experience","candidate","looking","join","company"]);
+
+    const exampleResume = `Maria Lopez
+Perth, WA | maria.lopez@email.com | linkedin.com/in/marialopez
+
+Professional Summary
+Customer support and operations professional with experience across SaaS support, documentation, and process improvement. Comfortable managing inbound requests, resolving account issues, maintaining knowledge base content, and working with cross-functional teams to improve service quality.
+
+Experience
+Support Specialist | BrightDesk | 2022-Present
+- Respond to customer tickets across chat and email, handling account, billing, and product usage issues.
+- Document recurring issues and update internal help articles for the support team.
+- Partner with product and engineering teams to escalate reproducible bugs with clear reproduction steps.
+- Help improve response workflows, reducing first response time by 18%.
+
+Operations Coordinator | SunPath Services | 2020-2022
+- Coordinated client onboarding steps, scheduling, and CRM updates.
+- Maintained process documentation and tracked service issues for follow-up.
+- Prepared weekly service reports for internal stakeholders.
+
+Skills
+Customer support, ticket handling, CRM updates, documentation, process improvement, stakeholder communication, chat support, email support, bug escalation, reporting
+
+Education
+Diploma of Business Administration`;
+
+    const exampleJob = `Customer Support Specialist
+
+We are looking for a Customer Support Specialist to join our SaaS team. In this role, you will manage customer inquiries across email and chat, troubleshoot account and billing issues, collaborate with product and engineering, maintain help center documentation, and contribute to support process improvements.
+
+Requirements:
+- Experience in customer support or service operations
+- Strong written communication
+- Ability to document issues clearly
+- Familiarity with SaaS environments
+- Experience working with cross-functional teams
+- Organized approach to ticket management and reporting`;
+
+    const normalizeText = (text) => text.toLowerCase().replace(/[^a-z0-9\s-]/g, " ");
+    const splitLines = (text) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const sentenceCase = (text) => text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+    const unique = (items) => [...new Set(items.filter(Boolean))];
+
+    function extractKeywords(jobText) {
+      const words = normalizeText(jobText).split(/\s+/).filter(Boolean);
+      const counts = new Map();
+      words.forEach((word) => {
+        if (word.length < 4 || STOP_WORDS.has(word)) return;
+        counts.set(word, (counts.get(word) || 0) + 1);
+      });
+      return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([word]) => word);
+    }
+
+    function selectSupportedKeywords(resumeText, jobText) {
+      const resumeNormalized = normalizeText(resumeText);
+      return extractKeywords(jobText).filter((keyword) => resumeNormalized.includes(keyword)).slice(0, 14);
+    }
+
+    function selectMissingKeywords(resumeText, jobText) {
+      const resumeNormalized = normalizeText(resumeText);
+      return extractKeywords(jobText).filter((keyword) => !resumeNormalized.includes(keyword)).slice(0, 10);
+    }
+
+    function pickEvidenceLines(resumeText, keywords) {
+      return splitLines(resumeText)
+        .map((line) => {
+          const normalized = normalizeText(line);
+          const score = keywords.reduce((total, keyword) => total + (normalized.includes(keyword) ? 1 : 0), 0);
+          return { line, score };
+        })
+        .filter((entry) => entry.score > 0 && entry.line.length > 20)
+        .sort((a, b) => b.score - a.score || b.line.length - a.line.length)
+        .slice(0, 6)
+        .map((entry) => entry.line.replace(/^[-•\s]+/, ""));
+    }
+
+    function detectSectionValue(resumeText, labelPattern) {
+      const lines = splitLines(resumeText);
+      const index = lines.findIndex((line) => labelPattern.test(line));
+      return index >= 0 ? lines[index + 1] || "" : "";
+    }
+
+    function detectEducation(resumeText) {
+      return detectSectionValue(resumeText, /education/i) || "Add your education to the source resume for a better ATS draft.";
+    }
+
+    function detectSkills(resumeText, keywords) {
+      const lines = splitLines(resumeText);
+      const skillLine = lines.findIndex((line) => /skills/i.test(line));
+      const fallback = keywords.slice(0, 6).map(sentenceCase);
+      if (skillLine < 0) return fallback;
+      const nearby = lines.slice(skillLine + 1, skillLine + 4).join(", ");
+      const parsed = nearby.split(/,|\||•/).map((item) => item.trim()).filter((item) => item.length > 2);
+      return unique([...parsed, ...fallback]).slice(0, 8);
+    }
+
+    function buildSummary(resumeText, role, company, supportedKeywords) {
+      const summarySeed = detectSectionValue(resumeText, /professional summary|profile|summary|about/i);
+      const roleLabel = role || "the target role";
+      const companyLabel = company || "the company";
+      const keywordPhrase = supportedKeywords.length ? supportedKeywords.slice(0, 5).map(sentenceCase).join(", ") : "relevant skills and experience";
+      if (summarySeed) {
+        return `${summarySeed.replace(/[.\s]*$/, "")}. Tailored for ${roleLabel} opportunities at ${companyLabel}, with focus on ${keywordPhrase}.`;
+      }
+      return `Candidate targeting ${roleLabel} opportunities at ${companyLabel}, using only experience demonstrated in the source resume and aligned to ${keywordPhrase}.`;
+    }
+    function buildResumeDraft(summary, skills, highlights, education) {
+      return [
+        "ATS-FRIENDLY RESUME DRAFT",
+        "",
+        "PROFESSIONAL SUMMARY",
+        summary,
+        "",
+        "CORE SKILLS",
+        ...skills.map((skill) => `- ${skill}`),
+        "",
+        "RELEVANT EXPERIENCE HIGHLIGHTS",
+        ...highlights.map((line) => `- ${line}`),
+        "",
+        "EDUCATION",
+        education,
+        "",
+        "TRUTH CHECK",
+        "- Review titles, dates, companies, tools, and numbers before applying.",
+        "- Do not add missing requirements unless they are genuinely true."
+      ].join("\n");
+    }
+
+    function buildCoverLetter(summary, role, company, supportedKeywords, highlights) {
+      const roleLabel = role || "the role";
+      const companyLabel = company || "your company";
+      const keywordPhrase = supportedKeywords.length ? supportedKeywords.slice(0, 5).join(", ") : "relevant experience";
+      const evidence = highlights.length ? highlights.slice(0, 2).join(" ") : "My resume reflects experience relevant to the responsibilities in the job advertisement.";
+      return [
+        "Dear Hiring Manager,",
+        "",
+        `I am applying for the ${roleLabel} position at ${companyLabel}. Based on my current resume, my background aligns with the areas emphasized in your job advertisement, especially ${keywordPhrase}.`,
+        "",
+        `${summary} ${evidence}`,
+        "",
+        `I would welcome the opportunity to contribute to ${companyLabel} using the experience already demonstrated in my resume and continue growing in this direction.`,
+        "",
+        "Thank you for your time and consideration.",
+        "",
+        "Sincerely,",
+        "[Your Name]"
+      ].join("\n");
+    }
+
+    function renderKeywords(supportedKeywords) {
+      if (!supportedKeywords.length) {
+        keywordsOutput.innerHTML = '<span class="placeholder">No overlapping keywords found yet. Try pasting a fuller resume or job ad.</span>';
+        return;
+      }
+      keywordsOutput.innerHTML = `<div class="pill-row">${supportedKeywords.map((keyword) => `<span class="pill">${sentenceCase(keyword)}</span>`).join("")}</div>`;
+    }
+
+    function renderWarnings(missingKeywords) {
+      if (!missingKeywords.length) {
+        warningsOutput.textContent = "Good signal: every major repeated keyword from the job ad appears somewhere in your resume text. Review the final wording before sending.";
+        return;
+      }
+      warningsOutput.textContent = `These job-ad terms were not clearly supported by the resume you pasted: ${missingKeywords.join(", ")}. Only add them if they are genuinely true and you can support them.`;
+    }
+
+    function renderList(target, items, emptyText) {
+      target.innerHTML = "";
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.textContent = emptyText;
+        target.appendChild(li);
+        return;
+      }
+      items.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        target.appendChild(li);
+      });
+    }
+
+    function generateDraft() {
+      const resumeText = resumeInput.value.trim();
+      const jobText = jobInput.value.trim();
+      const role = roleInput.value.trim();
+      const company = companyInput.value.trim();
+      const name = nameInput.value.trim();
+      const contact = contactInput.value.trim();
+
+      if (!resumeText || !jobText) {
+        statusBar.textContent = "Please paste both your resume and the job advertisement before generating a draft.";
+        return;
+      }
+
+      const supportedKeywords = selectSupportedKeywords(resumeText, jobText);
+      const missingKeywords = selectMissingKeywords(resumeText, jobText);
+      const highlights = pickEvidenceLines(resumeText, supportedKeywords);
+      const skills = detectSkills(resumeText, supportedKeywords);
+      const education = detectEducation(resumeText);
+      const summary = buildSummary(resumeText, role, company, supportedKeywords);
+      const resumeDraft = buildResumeDraft(summary, skills, highlights, education);
+      const coverLetter = buildCoverLetter(summary, role, company, supportedKeywords, highlights);
+
+      renderKeywords(supportedKeywords);
+      renderWarnings(missingKeywords);
+      resumeOutput.textContent = resumeDraft;
+      coverOutput.textContent = coverLetter;
+      atsName.textContent = name || "Your Name";
+      atsContact.textContent = contact || "Email | Phone | City | LinkedIn";
+      atsSummary.textContent = summary;
+      renderList(atsSkills, skills, "Add stronger skills to the source resume for better results.");
+      renderList(atsHighlights, highlights, "Targeted highlights will appear here once supported by your resume text.");
+      atsEducation.textContent = education;
+
+      statusBar.textContent = `Draft generated. ${supportedKeywords.length} matched keywords found, ${missingKeywords.length} unsupported keywords flagged for review. Use PDF or Word export for the ATS version.`;
+    }
+
+    function loadDemo() {
+      nameInput.value = "Maria Lopez";
+      roleInput.value = "Customer Support Specialist";
+      companyInput.value = "Northstar Cloud";
+      contactInput.value = "maria.lopez@email.com | Perth, WA | linkedin.com/in/marialopez";
+      resumeInput.value = exampleResume;
+      jobInput.value = exampleJob;
+      statusBar.textContent = "Example data loaded. Generate the ATS draft to preview the resume and export layout.";
+    }
+
+    function clearAll() {
+      nameInput.value = "";
+      roleInput.value = "";
+      companyInput.value = "";
+      contactInput.value = "";
+      resumeInput.value = "";
+      jobInput.value = "";
+      keywordsOutput.innerHTML = '<span class="placeholder">No analysis yet.</span>';
+      warningsOutput.textContent = "Add both inputs to see unsupported requirements.";
+      resumeOutput.innerHTML = '<span class="placeholder">Your tailored resume draft will appear here.</span>';
+      coverOutput.innerHTML = '<span class="placeholder">Your cover letter draft will appear here.</span>';
+      atsName.textContent = "Your Name";
+      atsContact.textContent = "Email | Phone | City | LinkedIn";
+      atsSummary.textContent = "Generate a draft to build the ATS-ready summary.";
+      atsSkills.innerHTML = "<li>Add your resume and generate a draft.</li>";
+      atsHighlights.innerHTML = "<li>Targeted bullet points will appear here.</li>";
+      atsEducation.textContent = "Education details found in your resume will appear here.";
+      statusBar.textContent = "Waiting for your resume and a job ad. Generate a draft to build the ATS-friendly preview and cover letter.";
+    }
+
+    function downloadPdf() {
+      if (!resumeInput.value.trim() || !jobInput.value.trim()) {
+        statusBar.textContent = "Add your resume and the job ad before exporting.";
+        return;
+      }
+      generateDraft();
+      window.print();
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function downloadWord() {
+      if (!resumeInput.value.trim() || !jobInput.value.trim()) {
+        statusBar.textContent = "Add your resume and the job ad before exporting.";
+        return;
+      }
+
+      generateDraft();
+
+      const name = atsName.textContent.trim() || "resume";
+      const contact = atsContact.textContent.trim();
+      const summary = atsSummary.textContent.trim();
+      const skills = [...atsSkills.querySelectorAll("li")].map((item) => item.textContent.trim());
+      const highlights = [...atsHighlights.querySelectorAll("li")].map((item) => item.textContent.trim());
+      const education = atsEducation.textContent.trim();
+      const safeFileName = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "ats-resume";
+
+      const documentHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+          <head>
+            <meta charset="utf-8">
+            <title>${escapeHtml(name)} Resume</title>
+            <style>
+              body { font-family: Arial, sans-serif; color: #111; margin: 6px 8px; line-height: 1.38; }
+              h1 { font-size: 20pt; margin: 0 0 4px; text-transform: uppercase; }
+              h2 { font-size: 11pt; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #111; text-transform: uppercase; }
+              p { margin: 0 0 6px; }
+              ul { margin: 4px 0 0 16px; padding: 0; }
+              li { margin: 0 0 4px; }
+              .contact { margin-bottom: 10px; }
+            </style>
+          </head>
+          <body>
+            <h1>${escapeHtml(name)}</h1>
+            <p class="contact">${escapeHtml(contact)}</p>
+            <h2>Professional Summary</h2>
+            <p>${escapeHtml(summary)}</p>
+            <h2>Core Skills</h2>
+            <ul>${skills.map((skill) => `<li>${escapeHtml(skill)}</li>`).join("")}</ul>
+            <h2>Relevant Experience Highlights</h2>
+            <ul>${highlights.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+            <h2>Education</h2>
+            <p>${escapeHtml(education)}</p>
+          </body>
+        </html>`;
+
+      const blob = new Blob(["\ufeff", documentHtml], { type: "application/msword;charset=utf-8" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      link.download = `${safeFileName}.doc`;
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        link.remove();
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+
+    generateButton.addEventListener("click", generateDraft);
+    pdfButton.addEventListener("click", downloadPdf);
+    wordButton.addEventListener("click", downloadWord);
+    demoButton.addEventListener("click", loadDemo);
+    clearButton.addEventListener("click", clearAll);
+  </script>
+</body>
+</html>
